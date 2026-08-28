@@ -15,7 +15,12 @@ function attachmentPath(value) {
 
 export async function readAttachments(
   attachments = [],
-  { workspaceRoot = process.cwd(), maxAttachmentBytes = 524288, modelId = "" } = {}
+  {
+    workspaceRoot = process.cwd(),
+    maxAttachmentBytes = 524288,
+    binaryAttachmentTokens = 1500,
+    modelId = ""
+  } = {}
 ) {
   const files = [];
   const skipped = [];
@@ -31,12 +36,14 @@ export async function readAttachments(
         continue;
       }
       if (BINARY_EXTENSIONS.has(path.extname(file).toLowerCase())) {
-        skipped.push({ path: file, reason: "binary" });
+        attachmentTokens += binaryAttachmentTokens;
+        files.push({ path: file, tokens: binaryAttachmentTokens, bytes: info.size, reason: "binary-flat-fee" });
         continue;
       }
       const content = await readFile(file, "utf8");
       if (content.includes("\u0000")) {
-        skipped.push({ path: file, reason: "binary" });
+        attachmentTokens += binaryAttachmentTokens;
+        files.push({ path: file, tokens: binaryAttachmentTokens, bytes: info.size, reason: "binary-flat-fee" });
         continue;
       }
       const { tokens } = tokenize(content, modelId);

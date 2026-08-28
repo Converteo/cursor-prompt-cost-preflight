@@ -1,4 +1,4 @@
-export function clamp(value, min = 0.5, max = 2) {
+export function clamp(value, min = 0.5, max = 50) {
   return Math.min(max, Math.max(min, value));
 }
 
@@ -6,7 +6,7 @@ export function updateEma(
   oldFactor,
   predicted,
   actual,
-  { alpha = 0.15, minFactor = 0.5, maxFactor = 2, outlierLimit = 5 } = {}
+  { alpha = 0.15, minFactor = 0.5, maxFactor = 50, outlierLimit = 200 } = {}
 ) {
   if (!(predicted > 0) || !(actual >= 0)) return { factor: oldFactor, applied: false, reason: "invalid" };
   const ratio = actual / predicted;
@@ -20,9 +20,19 @@ export function updateEma(
   };
 }
 
-export function factorFor(calibration, key, minSamples = 5) {
+export function factorFor(calibration, key, minSamples = 2) {
   const record = calibration?.factors?.[key];
-  return record?.samples >= minSamples ? record.factor : 1;
+  if (record?.samples >= minSamples) return record.factor;
+  const suffix = key.includes(":") ? key.slice(key.indexOf(":")) : null;
+  if (!suffix) return 1;
+  const fallback = Object.entries(calibration?.factors ?? {})
+    .filter(([name, value]) => name.endsWith(suffix) && value.samples >= minSamples)
+    .sort((a, b) => b[1].samples - a[1].samples)[0];
+  return fallback?.[1].factor ?? 1;
+}
+
+export function samplesFor(calibration, key) {
+  return calibration?.factors?.[key]?.samples ?? 0;
 }
 
 export function updateCalibration(calibration = {}, key, predicted, actual, options = {}) {

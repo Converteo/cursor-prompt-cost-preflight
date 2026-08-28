@@ -6,15 +6,42 @@
   "baselineOverheadTokens": 2000,
   "includeCursorTokenRate": false,
   "maxAttachmentBytes": 524288,
+  "binaryAttachmentTokens": 1500,
   "logToFile": true,
   "compactionReductionFactor": 0.35,
+  "postCompactionStrategy": "reparse",
+  "autoRoutedModels": [
+    "composer-2.5",
+    "gpt-5-mini",
+    "claude-4.5-haiku",
+    "grok-4.6-fast",
+    "claude-4.6-opus"
+  ],
+  "recommendModelCount": 3,
+  "sharedCalibrationPath": null,
+  "composerModeFactors": {
+    "agent": 1.35,
+    "chat": 1.0,
+    "ask": 0.85,
+    "default": 1.0
+  },
+  "hookTimeouts": {
+    "beforeSubmitPrompt": 10,
+    "stop": 10,
+    "subagentStop": 5
+  },
+  "notify": {
+    "enabled": false,
+    "minThresholdUsd": 0.1
+  },
   "learning": {
     "enabled": true,
     "useBillingApi": true,
     "emaAlpha": 0.15,
-    "minSamplesBeforeApply": 5,
-    "maxFactor": 2,
+    "minSamplesBeforeApply": 2,
+    "maxFactor": 50,
     "minFactor": 0.5,
+    "outlierLimit": 200,
     "retainDays": 90
   }
 }

@@ -57,22 +57,23 @@ test("pricing reconnaît un slug flou et calcule input/output/cache", async () =
   assert.ok(Math.abs(costs.totalMaxUsd - 4.3) < Number.EPSILON * 10);
 });
 
-test("attachments ignore les gros fichiers et binaires", async () => {
+test("attachments ignore les gros fichiers et comptent les binaires au forfait", async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), "pcp-attachments-"));
   await writeFile(path.join(root, "small.txt"), "texte utile");
   await writeFile(path.join(root, "large.txt"), "x".repeat(100));
   await writeFile(path.join(root, "image.png"), "not really an image");
   const result = await readAttachments(["small.txt", "large.txt", "image.png", "absent.txt"], {
     workspaceRoot: root,
-    maxAttachmentBytes: 20
+    maxAttachmentBytes: 20,
+    binaryAttachmentTokens: 1500
   });
-  assert.equal(result.files.length, 1);
-  assert.equal(result.skipped.length, 3);
+  assert.equal(result.files.length, 2);
+  assert.equal(result.skipped.length, 2);
   assert.deepEqual(
     result.skipped.map(({ reason }) => reason).sort(),
-    ["binary", "too-large", "unreadable"]
+    ["too-large", "unreadable"]
   );
-  assert.ok(result.attachmentTokens > 0);
+  assert.ok(result.attachmentTokens > 1500);
 });
 
 test("transcript absent ou vide est géré", async () => {

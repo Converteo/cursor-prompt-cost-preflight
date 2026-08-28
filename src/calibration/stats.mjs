@@ -20,8 +20,10 @@ export function computeStats(resolutions = [], limit = 20) {
   };
 }
 
-export function formatStats(stats) {
-  if (!stats?.samples) return "Précision : calibration en attente (minimum 5 exécutions).";
+export function formatStats(stats, minSamples = 2) {
+  if (!stats?.samples) {
+    return `Précision : calibration en attente (minimum ${minSamples} exécutions).`;
+  }
   const input = stats.inputMaePercent == null ? "n/d" : `±${Math.round(stats.inputMaePercent)} %`;
   const output =
     stats.outputInRangePercent == null ? "n/d" : `${Math.round(stats.outputInRangePercent)} %`;

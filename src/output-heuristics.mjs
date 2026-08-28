@@ -19,13 +19,26 @@ const SIGNALS = [
   }
 ];
 
-export function estimateOutputRange(prompt = "", { thinking = false, factor = 1 } = {}) {
+export function composerModeFactor(composerMode, factors = {}) {
+  const mode = String(composerMode ?? "").toLowerCase();
+  return factors[mode] ?? factors.default ?? 1;
+}
+
+export function estimateOutputRange(
+  prompt = "",
+  { thinking = false, factor = 1, composerMode, composerModeFactors } = {}
+) {
   const signal = SIGNALS.find(({ pattern }) => pattern.test(prompt));
   const base = signal ?? { type: "default", min: 500, max: 3000 };
   const thinkingFactor = thinking ? 1.4 : 1;
+  const modeFactor = composerModeFactors
+    ? composerModeFactor(composerMode, composerModeFactors)
+    : 1;
+  const combined = thinkingFactor * factor * modeFactor;
   return {
     taskType: base.type,
-    min: Math.round(base.min * thinkingFactor * factor),
-    max: Math.round(base.max * thinkingFactor * factor)
+    composerMode: composerMode ?? null,
+    min: Math.round(base.min * combined),
+    max: Math.round(base.max * combined)
   };
 }

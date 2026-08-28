@@ -32,9 +32,44 @@ test("!cost accepte virgule, status, on et off", async () => {
   assert.match((await handleCostCommand("!cost on", workspace)).message, /activé/);
 });
 
+test("!cost status affiche les facteurs EMA et le nombre de tours", async () => {
+  const workspace = await mkdtemp(path.join(os.tmpdir(), "pcp-chat-"));
+  const { writeCalibration } = await import("../src/calibration/store.mjs");
+  await writeCalibration(workspace, {
+    version: 1,
+    factors: { "auto-smart:inputTotal": { factor: 12.3, samples: 8 } }
+  });
+  const result = await handleCostCommand("!cost status", workspace);
+  assert.match(result.message, /Seuil actuel/);
+  assert.match(result.message, /auto-smart:inputTotal/);
+  assert.match(result.message, /12,3/);
+  assert.match(result.message, /8 tours/);
+});
+
 test("une valeur invalide affiche l'aide sans modifier le seuil", async () => {
   const workspace = await mkdtemp(path.join(os.tmpdir(), "pcp-chat-"));
   const result = await handleCostCommand("!cost beaucoup", workspace);
   assert.equal(result.handled, true);
   assert.match(result.message, /Seuil invalide/);
+});
+
+test("!cost reset et factor", async () => {
+  const workspace = await mkdtemp(path.join(os.tmpdir(), "pcp-chat-"));
+  const { writeCalibration } = await import("../src/calibration/store.mjs");
+  await writeCalibration(workspace, {
+    version: 1,
+    factors: { "auto:inputTotal": { factor: 5, samples: 3 } }
+  });
+  assert.match((await handleCostCommand("!cost factor", workspace)).message, /auto:inputTotal/);
+  assert.match((await handleCostCommand("!cost reset", workspace)).message, /réinitialis/);
+});
+
+test("!cost attachments met à jour la limite", async () => {
+  const workspace = await mkdtemp(path.join(os.tmpdir(), "pcp-chat-"));
+  const result = await handleCostCommand("!cost attachments 2mb", workspace);
+  assert.match(result.message, /octets/);
+  const config = JSON.parse(
+    await readFile(path.join(workspace, ".cursor", "prompt-cost-preflight.json"), "utf8")
+  );
+  assert.equal(config.maxAttachmentBytes, 2 * 1024 * 1024);
 });

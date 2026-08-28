@@ -36,6 +36,24 @@ export async function loadConfig(workspaceRoot = process.cwd()) {
   if (typeof config.forceKeyword !== "string" || !config.forceKeyword.trim()) {
     config.forceKeyword = defaults.forceKeyword;
   }
+  if (!Array.isArray(config.autoRoutedModels) || !config.autoRoutedModels.length) {
+    config.autoRoutedModels = defaults.autoRoutedModels ?? ["composer-2.5"];
+  }
+  if (!Number.isFinite(config.binaryAttachmentTokens) || config.binaryAttachmentTokens < 0) {
+    config.binaryAttachmentTokens = defaults.binaryAttachmentTokens ?? 1500;
+  }
+  if (!Number.isFinite(config.recommendModelCount) || config.recommendModelCount < 1) {
+    config.recommendModelCount = defaults.recommendModelCount ?? 3;
+  }
+  if (!config.composerModeFactors || typeof config.composerModeFactors !== "object") {
+    config.composerModeFactors = defaults.composerModeFactors ?? { default: 1 };
+  }
+  if (!["reparse", "factor"].includes(config.postCompactionStrategy)) {
+    config.postCompactionStrategy = defaults.postCompactionStrategy ?? "reparse";
+  }
+  if (!config.notify || typeof config.notify !== "object") {
+    config.notify = defaults.notify ?? { enabled: false, minThresholdUsd: 0.1 };
+  }
   return config;
 }
 

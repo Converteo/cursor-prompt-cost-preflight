@@ -1,6 +1,6 @@
 {
   "name": "prompt-cost-preflight",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Estimation locale du coût effectif des prompts Cursor.",
   "type": "module",
   "engines": {
@@ -8,7 +8,9 @@
   },
   "scripts": {
     "test": "node --test",
-    "threshold": "node scripts/set-threshold.mjs"
+    "threshold": "node scripts/set-threshold.mjs",
+    "dashboard": "node scripts/generate-dashboard.mjs",
+    "prices": "node scripts/refresh-prices.mjs"
   },
   "dependencies": {
     "js-tiktoken": "^1.0.21"

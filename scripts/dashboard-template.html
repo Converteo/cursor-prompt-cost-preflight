@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <title>Prompt Cost Preflight — Dashboard</title>
+  <style>
+    body { font-family: system-ui, sans-serif; margin: 2rem; color: #111; }
+    h1 { font-size: 1.4rem; }
+    .stats { display: flex; gap: 1.5rem; margin: 1rem 0; }
+    .stats div { background: #f4f4f5; padding: 0.75rem 1rem; border-radius: 8px; }
+    .chart { display: flex; align-items: flex-end; gap: 0.5rem; min-height: 140px; margin: 1rem 0; }
+    .bar { display: flex; flex-direction: column; align-items: center; font-size: 0.75rem; }
+    .fill { width: 28px; background: #2563eb; border-radius: 4px 4px 0 0; }
+    table { border-collapse: collapse; width: 100%; font-size: 0.85rem; }
+    th, td { border: 1px solid #ddd; padding: 0.4rem 0.6rem; text-align: left; }
+    th { background: #f8fafc; }
+  </style>
+</head>
+<body>
+  <h1>Prompt Cost Preflight</h1>
+  <p>Généré le {{generatedAt}}</p>
+  <div class="stats">
+    <div><strong>Tours</strong><br />{{samples}}</div>
+    <div><strong>MAE input</strong><br />{{inputMae}}</div>
+    <div><strong>Couverture output</strong><br />{{outputCoverage}}</div>
+  </div>
+  <h2>Coût par jour</h2>
+  <div class="chart">{{bars}}</div>
+  <h2>30 dernières résolutions</h2>
+  <table>
+    <thead><tr><th>Date</th><th>Modèle</th><th>Input prédit</th><th>Input réel</th><th>Coût $</th><th>Source</th></tr></thead>
+    <tbody>{{rows}}</tbody>
+  </table>
+</body>
+</html>

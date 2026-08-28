@@ -1,0 +1,12 @@
+{
+  "name": "prompt-cost-preflight-status",
+  "displayName": "Prompt Cost Preflight Status",
+  "description": "Affiche le dernier coût estimé et le seuil dans la barre de statut.",
+  "version": "0.2.0",
+  "engines": { "vscode": "^1.85.0" },
+  "categories": ["Other"],
+  "activationEvents": ["onStartupFinished"],
+  "main": "./extension.js",
+  "contributes": {},
+  "capabilities": { "untrustedWorkspaces": { "supported": true } }
+}

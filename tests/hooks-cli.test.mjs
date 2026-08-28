@@ -30,6 +30,7 @@ test("tous les autres hooks tolèrent un stdin invalide", () => {
     "session-start.mjs",
     "after-agent-response.mjs",
     "pre-compact.mjs",
+    "subagent-stop.mjs",
     "stop.mjs"
   ]) {
     const result = run(script, "{invalide");

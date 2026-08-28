@@ -16,34 +16,48 @@ import {
 } from "../src/calibration/store.mjs";
 
 test("EMA applique alpha et clamp", () => {
-  const result = updateEma(1, 100, 200, { alpha: 0.15 });
+  const result = updateEma(1, 100, 200, { alpha: 0.15, maxFactor: 2 });
   assert.equal(result.applied, true);
   assert.equal(result.factor, 1.15);
-  const clamped = updateEma(1.9, 100, 500, { alpha: 1 });
+  const clamped = updateEma(1.9, 100, 500, { alpha: 1, maxFactor: 2 });
   assert.equal(clamped.factor, 2);
 });
 
-test("EMA rejette les outliers supérieurs à 5x", () => {
-  const result = updateEma(1, 100, 501);
+test("EMA rejette les outliers au-delà de outlierLimit", () => {
+  const result = updateEma(1, 100, 501, { outlierLimit: 5 });
   assert.equal(result.applied, false);
   assert.equal(result.reason, "outlier");
   assert.equal(result.factor, 1);
 });
 
+test("EMA apprend un biais agent élevé (transcript vs tokens réels)", () => {
+  const result = updateEma(1, 50_000, 4_800_000, { alpha: 0.15, maxFactor: 50, outlierLimit: 200 });
+  assert.equal(result.applied, true);
+  assert.ok(result.factor > 10);
+  assert.ok(result.factor <= 50);
+});
+
 test("EMA borne aussi le facteur minimum à 0,5", () => {
-  const result = updateEma(0.6, 100, 20, { alpha: 1 });
+  const result = updateEma(0.6, 100, 20, { alpha: 1, minFactor: 0.5 });
   assert.equal(result.applied, true);
   assert.equal(result.factor, 0.5);
 });
 
-test("cold start attend cinq échantillons", () => {
+test("cold start attend le nombre d'échantillons demandé", () => {
   let calibration = {};
-  for (let index = 0; index < 4; index += 1) {
-    calibration = updateCalibration(calibration, "model:inputTotal", 100, 120).calibration;
-  }
-  assert.equal(factorFor(calibration, "model:inputTotal", 5), 1);
   calibration = updateCalibration(calibration, "model:inputTotal", 100, 120).calibration;
-  assert.notEqual(factorFor(calibration, "model:inputTotal", 5), 1);
+  assert.equal(factorFor(calibration, "model:inputTotal", 2), 1);
+  calibration = updateCalibration(calibration, "model:inputTotal", 100, 120).calibration;
+  assert.notEqual(factorFor(calibration, "model:inputTotal", 2), 1);
+});
+
+test("factorFor replie sur un autre modèle du même type de facteur", () => {
+  const calibration = {
+    factors: {
+      "auto-smart:inputTotal": { factor: 12, samples: 3 }
+    }
+  };
+  assert.equal(factorFor(calibration, "claude-4.6-sonnet:inputTotal", 2), 12);
 });
 
 test("matcher préfère generation_id puis timestamp ±30s", () => {

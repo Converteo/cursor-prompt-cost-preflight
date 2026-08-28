@@ -76,26 +76,25 @@ test("estimate décompose toutes les couches et conserve les totaux", async () =
   assert.equal(result.inputTokens, result.promptTokens + result.contextTokens);
 });
 
-test("calibration ne s'applique qu'après minSamples", async () => {
+test("le coût calibré s'applique dès minSamples et sert au seuil", async () => {
   const { root } = await fixture();
-  const key = "claude-4.6-sonnet:inputTotal";
+  await writeFile(
+    path.join(root, ".cursor", "prompt-cost-preflight.json"),
+    JSON.stringify({
+      baselineOverheadTokens: 123,
+      warnThresholdUsd: 0.01,
+      learning: { minSamplesBeforeApply: 2 }
+    })
+  );
   await writeCalibration(root, {
     version: 1,
-    factors: { [key]: { factor: 1.5, samples: 4 } }
+    factors: { "claude-4.6-sonnet:inputTotal": { factor: 10, samples: 2 } }
   });
-  const cold = await estimatePrompt(
+  const result = await estimatePrompt(
     { prompt: "Bonjour", model: "claude-4.6-sonnet" },
     { workspaceRoot: root }
   );
-  assert.equal(cold.calibration.inputFactor, 1);
-  await writeCalibration(root, {
-    version: 1,
-    factors: { [key]: { factor: 1.5, samples: 5 } }
-  });
-  const warm = await estimatePrompt(
-    { prompt: "Bonjour", model: "claude-4.6-sonnet" },
-    { workspaceRoot: root }
-  );
-  assert.equal(warm.calibration.inputFactor, 1.5);
-  assert.equal(warm.inputTokens, Math.round((warm.promptTokens + warm.contextTokens) * 1.5));
+  assert.equal(result.calibration.inputFactor, 10);
+  assert.equal(result.inputTokens, Math.round(result.rawInputTokens * 10));
+  assert.ok(result.costs.totalMaxUsd > result.rawInputTokens / 1_000_000);
 });

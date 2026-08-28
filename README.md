@@ -7,6 +7,9 @@ de skills, configuration MCP, historique et baseline système.
 Le plugin est un **observateur**. `beforeSubmitPrompt` ne prend pas en charge la
 réécriture du prompt : aucun `updated_input` n’est émis.
 
+**Version 0.2.0** — fourchette Auto, recommandations de modèle, sous-agents, commandes
+`!cost` étendues, dashboard HTML et extension barre de statut optionnelle.
+
 ## Prérequis et installation
 
 - Node.js 18 ou plus récent, disponible dans le `PATH` de Cursor.
@@ -17,201 +20,101 @@ npm install
 npm test
 ```
 
-Ajoutez ensuite ce dossier comme plugin local avec `/add-plugin`, ou selon le mécanisme
-de plugin local proposé par votre version de Cursor. Le manifest est
+Ajoutez ensuite ce dossier comme plugin local avec `/add-plugin`. Le manifest est
 `.cursor-plugin/plugin.json` et référence `hooks/hooks.json`.
 
 Pour un essai directement depuis la racine du dépôt comme hooks de projet, copiez ou
-référencez le contenu de `hooks/hooks.json` dans `.cursor/hooks.json`. Les commandes
-`node scripts/...` sont relatives à la racine du plugin/projet et fonctionnent sous
-Windows sans shell Unix.
+référencez le contenu de `hooks/hooks.json` dans `.cursor/hooks.json`. Sous Windows,
+pointez vers `C:\Program Files\nodejs\node.exe` si `node` n’est pas dans le PATH Cursor.
 
 ## Fonctionnement
 
 `sessionStart` construit un cache dans
 `.cursor/prompt-cost-preflight/context-cache.json`. `beforeSubmitPrompt` combine ce
 cache avec le prompt, les pièces jointes et `transcript_path`, calcule une fourchette
-output, puis stocke la prédiction. `afterAgentResponse` observe la taille de la réponse,
-`stop` résout la prédiction et met à jour les facteurs EMA. `preCompact` applique un
-facteur de réduction à l’historique.
+output (ajustée par `composer_mode`), puis stocke la prédiction. En mode **Auto**, une
+fourchette min–max est calculée sur les modèles du pool `autoRoutedModels` ; le **blocage
+utilise la borne haute du scénario le plus cher**. `subagentStop` agrège l’usage des
+sous-agents ; `stop` résout la prédiction et met à jour l’EMA. `preCompact` enregistre
+le mtime du transcript pour un re-tokenize au tour suivant.
 
-Tous les scripts lisent du JSON sur stdin, écrivent uniquement du JSON sur stdout et
-terminent en mode ouvert en cas d’erreur. Tous les hooks ont `failClosed: false`.
+Six hooks : `sessionStart`, `beforeSubmitPrompt`, `preCompact`, `afterAgentResponse`,
+`subagentStop`, `stop`. Tous fail-open.
 
 ## Modes
 
-Créez éventuellement `.cursor/prompt-cost-preflight.json` dans le projet :
+Créez éventuellement `.cursor/prompt-cost-preflight.json` :
 
 ```json
 {
   "mode": "block",
-  "locale": "fr",
   "warnThresholdUsd": 0.5,
   "forceKeyword": "!force",
-  "baselineOverheadTokens": 2000,
-  "includeCursorTokenRate": false,
-  "maxAttachmentBytes": 524288,
-  "logToFile": true,
-  "compactionReductionFactor": 0.35,
+  "autoRoutedModels": ["composer-2.5", "gpt-5-mini", "claude-4.5-haiku", "grok-4.6-fast", "claude-4.6-opus"],
+  "binaryAttachmentTokens": 1500,
+  "composerModeFactors": { "agent": 1.35, "chat": 1.0, "ask": 0.85 },
+  "sharedCalibrationPath": null,
+  "notify": { "enabled": false, "minThresholdUsd": 0.1 },
   "learning": {
     "enabled": true,
-    "useBillingApi": true,
-    "emaAlpha": 0.15,
-    "minSamplesBeforeApply": 5,
-    "maxFactor": 2,
-    "minFactor": 0.5,
-    "retainDays": 90
+    "minSamplesBeforeApply": 2,
+    "maxFactor": 50,
+    "outlierLimit": 200
   }
 }
 ```
 
-- `block` (défaut) : bloque si la borne haute de l’estimation dépasse
-  `warnThresholdUsd`. Cursor affiche alors l’estimation et la raison du blocage dans
-  le chat.
-- `info` : envoie l’estimation via `user_message` avec `continue: true` et journalise
-  localement. Cursor peut ignorer cet affichage.
-- `notify` : même comportement, utile pour tester explicitement l’affichage selon la
-  version de Cursor.
+- `block` : bloque si la **borne haute** (pire cas Auto inclus) dépasse `warnThresholdUsd`.
+- `info` / `notify` : journalise ; toast Windows si `notify.enabled`.
 
-Même en mode `block`, une panne du plugin laisse passer le prompt.
-
-### Modifier facilement le seuil
-
-Le moyen le plus direct est de saisir dans le chat Cursor :
+### Commandes `!cost`
 
 ```text
-!cost 0.25
+!cost 0.25              seuil + blocage actif
+!cost status            seuil, mode, EMA, précision
+!cost factor            facteurs EMA seuls
+!cost reset             efface calibration et historiques
+!cost reset keep        efface calibration, garde JSONL
+!cost attachments 2mb   limite pièces jointes
+!cost dashboard         génère dashboard.html
+!cost on / off          active / désactive le blocage
 ```
 
-Le hook intercepte cette commande localement, met à jour le seuil et affiche la
-confirmation dans le chat sans appeler le modèle. Commandes disponibles :
-
-```text
-!cost 0.25    fixer le seuil et activer le blocage
-!cost status  afficher le seuil et le mode actuels
-!cost on      activer le blocage
-!cost off     désactiver le blocage
-```
-
-La commande terminal reste disponible :
-
-Depuis la racine du projet :
+Bypass blocage : ajouter `!force` au prompt (envoyé tel quel au modèle).
 
 ```powershell
 npm run threshold -- 0.25
+npm run dashboard
+npm run prices -- --dry-run
 ```
-
-Cette commande active le mode `block` et fixe le seuil à 0,25 $. Les décimales avec
-virgule sont aussi acceptées (`0,25`). Elle met à jour
-`.cursor/prompt-cost-preflight.json`, que vous pouvez également modifier directement.
-La modification est prise en compte au prochain prompt, sans redémarrer Cursor.
-
-Pour autoriser ponctuellement un prompt bloqué, renvoyez-le avec `!force`. Le mot-clé
-est configurable via `forceKeyword`.
 
 ## Calibration locale
 
-Les données restent dans `{workspace}/.cursor/prompt-cost-preflight/` :
+Données dans `{workspace}/.cursor/prompt-cost-preflight/` :
 
-- `predictions.jsonl` : prédictions en attente ;
-- `response-observations.jsonl` : sorties observées ;
-- `resolutions.jsonl` : prédictions appariées aux consommations ;
-- `calibration.json` : facteurs par modèle et type de tâche ;
-- `stats.json` : MAE input et couverture de la fourchette output ;
-- `events.jsonl` : événements de compaction.
+- `predictions.jsonl`, `resolutions.jsonl`, `calibration.json`, `stats.json`
+- `subagent-usage.jsonl` — usage agrégé des sous-agents
+- `dashboard.html` — rapport généré par `!cost dashboard`
 
-L’appariement préfère `generation_id`, puis une proximité temporelle de ±30 secondes.
-L’EMA utilise `alpha=0,15`, rejette les ratios hors de `[0,2 ; 5]`, borne les facteurs
-à `[0,5 ; 2]` et ne les applique qu’après cinq échantillons.
+Calibration partagée org : définir `sharedCalibrationPath` vers un `calibration.json`
+commun (merge au chargement, facteur avec le plus d’échantillons gagnant).
 
-### Source de vérité : les tokens réels des hooks
+Source de vérité : tokens des hooks `afterAgentResponse` / `stop` / `subagentStop`.
 
-Les payloads `afterAgentResponse` et `stop` contiennent la consommation réelle du tour :
-`input_tokens`, `output_tokens`, `cache_read_tokens` et `cache_write_tokens`. C’est la
-source primaire de la calibration (`source: "hook-usage"` dans `resolutions.jsonl`), et
-elle rend l’API billing inutile dans le cas courant. Le coût réel est recalculé à partir
-de ces compteurs et de la grille tarifaire, en facturant séparément les tokens mis en
-cache.
+## Extension barre de statut (optionnelle)
 
-Ordre de préférence : `hook-usage` → billing API → transcript → réponse observée.
-
-### Billing API (repli optionnel)
-
-Utilisée seulement si les compteurs des hooks sont absents. L’intégration est
-best-effort : le polling nécessite `CURSOR_USAGE_ENDPOINT` et `CURSOR_SESSION_TOKEN`
-dans l’environnement du hook. Le module ne lit ni ne journalise de secrets. Ne stockez
-jamais ce jeton dans le dépôt.
-
-## CLI
-
-Le moteur peut être utilisé sans hooks :
-
-```powershell
-node scripts/cli-estimate.mjs --prompt "Implémente ce changement" --model claude-4.6-sonnet
-node scripts/cli-estimate.mjs --prompt "Analyse ces fichiers" --files src/a.js src/b.js
-```
-
-## Vérification manuelle dans Cursor
-
-1. Installez le plugin local.
-2. Dans **Customize > Hooks**, vérifiez les cinq hooks chargés.
-3. Ouvrez le canal de sortie **Hooks** et envoyez un prompt court.
-4. Vérifiez la création de `.cursor/prompt-cost-preflight/context-cache.json` et
-   `predictions.jsonl`.
-5. Après la réponse, vérifiez `response-observations.jsonl`, `resolutions.jsonl`,
-   `calibration.json` et `stats.json`.
-6. Testez un prompt avec pièce jointe, un projet avec rule `alwaysApply: true`, un
-   `SKILL.md` et `.cursor/mcp.json`.
-
-### Spike `user_message` avec `continue:true`
-
-Ce point dépend de la version de l’interface Cursor et doit être validé manuellement.
-Remplacez temporairement la commande `beforeSubmitPrompt` dans `hooks/hooks.json` par :
-
-```json
-{ "command": "node scripts/spike-before-submit-prompt.mjs", "timeout": 5, "failClosed": false }
-```
-
-Envoyez un prompt. Le prompt doit partir et le message « Spike Prompt Cost Preflight »
-doit s’afficher. S’il ne s’affiche pas, consultez le canal **Hooks** et restaurez la
-commande normale : l’estimation restera journalisée, mais l’affichage pre-submit n’est
-pas garanti.
-
-## Notes Windows
-
-- Les chemins des hooks sont relatifs à la racine du plugin ; évitez de lancer les
-  scripts depuis un autre répertoire.
-- Node doit être visible par le processus Cursor. Vérifiez avec `node --version` dans
-  le terminal intégré. Si `node` n’est pas dans le `PATH` de Cursor, pointez les
-  commandes de `.cursor/hooks.json` vers `C:\Program Files\nodejs\node.exe`.
-- Une entrée `PATH` mal fermée, par exemple `C:\Program Files\nodejs"`, empêche la
-  résolution de `node` par son nom. Le chemin absolu contourne le problème.
-- Cursor transmet `workspace_roots` au format URI, par exemple
-  `/C:/Users/moi/projet`. `src/workspace.mjs` le normalise ; sans cette conversion tous
-  les accès disque échouent et les hooks retournent silencieusement `continue: true`.
-- Les écritures de cache et de calibration utilisent un fichier temporaire puis un
-  renommage atomique.
+Voir [extension/README.md](extension/README.md). Affiche le dernier coût réel et le seuil
+dans la barre de status Cursor/VS Code.
 
 ## Limites connues
 
-1. Une estimation avant exécution n’est jamais exacte : output, appels d’outils et
-   cache read/write sont imprévisibles.
-2. Les sous-agents génèrent plusieurs entrées de facturation et rendent l’appariement
-   partiel.
-3. L’appariement billing par timestamp est approximatif et pas toujours 1:1.
-4. La visibilité de `user_message` avec `continue: true` doit être testée dans l’UI.
-5. Le prompt système Cursor n’est pas exposé ; la baseline reste configurable et
-   apprise.
-6. La grille dans `config/model-pricing.json` est un instantané à maintenir lorsque les
-   tarifs changent.
-7. En mode Auto, le modèle routé peut être inconnu avant l’exécution ; un tarif médian
-   est alors utilisé.
-8. La compaction est modélisée par un facteur de réduction, pas reconstruite exactement.
-9. La calibration significative nécessite au moins cinq exécutions.
-10. Les pièces jointes binaires et celles dépassant 512 Kio par défaut sont ignorées.
+1. Estimation pre-run jamais exacte (output, tools, cache).
+2. `!force` ne peut pas être retiré du prompt (API Cursor).
+3. Grille tarifaire : `npm run prices` ou mise à jour manuelle de `config/model-pricing.json`.
+4. Toast Windows uniquement ; fail-open ailleurs.
+5. Pièces jointes binaires : forfait `binaryAttachmentTokens` (défaut 1500).
 
 ## Confidentialité
 
-Le plugin n’envoie aucune donnée par défaut. Les prompts, caches et statistiques restent
-dans le workspace. Une requête réseau n’est tentée que si l’utilisateur fournit
-explicitement l’endpoint et le jeton Billing dans l’environnement.
+Aucune donnée envoyée par défaut. Billing API uniquement si variables d’environnement
+explicitement configurées.

@@ -112,9 +112,14 @@ export async function readContextCache(workspaceRoot) {
   }
 }
 
-export async function markCompacted(workspaceRoot, factor = 0.35) {
+export async function markCompacted(workspaceRoot, factor = 0.35, { transcriptPath = null, transcriptMtime = null } = {}) {
   const cache = await readContextCache(workspaceRoot);
-  cache.compaction = { factor, markedAt: new Date().toISOString() };
+  cache.compaction = {
+    factor,
+    markedAt: new Date().toISOString(),
+    transcriptPath,
+    transcriptMtime
+  };
   const directory = dataDirectory(workspaceRoot);
   await mkdir(directory, { recursive: true });
   const target = path.join(directory, "context-cache.json");
