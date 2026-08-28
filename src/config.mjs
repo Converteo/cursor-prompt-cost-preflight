@@ -1,0 +1,56 @@
+import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+
+function merge(base, override) {
+  const result = { ...base };
+  for (const [key, value] of Object.entries(override ?? {})) {
+    result[key] =
+      value && typeof value === "object" && !Array.isArray(value)
+        ? merge(base[key] ?? {}, value)
+        : value;
+  }
+  return result;
+}
+
+async function readJson(file, fallback = {}) {
+  try {
+    return JSON.parse(await readFile(file, "utf8"));
+  } catch {
+    return fallback;
+  }
+}
+
+export async function loadConfig(workspaceRoot = process.cwd()) {
+  const defaults = await readJson(path.join(root, "config", "defaults.json"));
+  const local = await readJson(
+    path.join(workspaceRoot, ".cursor", "prompt-cost-preflight.json")
+  );
+  const config = merge(defaults, local);
+  if (!["info", "notify", "block"].includes(config.mode)) config.mode = "info";
+  if (!Number.isFinite(config.warnThresholdUsd) || config.warnThresholdUsd < 0) {
+    config.warnThresholdUsd = defaults.warnThresholdUsd;
+  }
+  if (typeof config.forceKeyword !== "string" || !config.forceKeyword.trim()) {
+    config.forceKeyword = defaults.forceKeyword;
+  }
+  return config;
+}
+
+export function dataDirectory(workspaceRoot) {
+  return path.join(workspaceRoot, ".cursor", "prompt-cost-preflight");
+}
+
+export async function updateProjectConfig(workspaceRoot, patch) {
+  const directory = path.join(workspaceRoot, ".cursor");
+  const target = path.join(directory, "prompt-cost-preflight.json");
+  const current = await readJson(target);
+  const updated = merge(current, patch);
+  await mkdir(directory, { recursive: true });
+  const temporary = `${target}.${process.pid}.tmp`;
+  await writeFile(temporary, `${JSON.stringify(updated, null, 2)}\n`, "utf8");
+  await rename(temporary, target);
+  return loadConfig(workspaceRoot);
+}

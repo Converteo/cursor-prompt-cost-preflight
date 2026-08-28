@@ -1,0 +1,10 @@
+{
+  "name": "prompt-cost-preflight",
+  "displayName": "Prompt Cost Preflight",
+  "description": "Estime localement les tokens et le coût du payload effectif avant l’envoi d’un prompt Cursor.",
+  "version": "0.1.0",
+  "author": {
+    "name": "Prompt Cost Preflight contributors"
+  },
+  "hooks": "hooks/hooks.json"
+}

@@ -1,0 +1,20 @@
+{
+  "mode": "block",
+  "locale": "fr",
+  "warnThresholdUsd": 0.5,
+  "forceKeyword": "!force",
+  "baselineOverheadTokens": 2000,
+  "includeCursorTokenRate": false,
+  "maxAttachmentBytes": 524288,
+  "logToFile": true,
+  "compactionReductionFactor": 0.35,
+  "learning": {
+    "enabled": true,
+    "useBillingApi": true,
+    "emaAlpha": 0.15,
+    "minSamplesBeforeApply": 5,
+    "maxFactor": 2,
+    "minFactor": 0.5,
+    "retainDays": 90
+  }
+}

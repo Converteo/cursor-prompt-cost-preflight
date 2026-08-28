@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "hooks": {
+    "sessionStart": [{ "command": "node scripts/session-start.mjs", "timeout": 10, "failClosed": false }],
+    "beforeSubmitPrompt": [{ "command": "node scripts/before-submit-prompt.mjs", "timeout": 5, "failClosed": false }],
+    "preCompact": [{ "command": "node scripts/pre-compact.mjs", "timeout": 3, "failClosed": false }],
+    "afterAgentResponse": [{ "command": "node scripts/after-agent-response.mjs", "timeout": 3, "failClosed": false }],
+    "stop": [{ "command": "node scripts/stop.mjs", "timeout": 10, "failClosed": false }]
+  }
+}

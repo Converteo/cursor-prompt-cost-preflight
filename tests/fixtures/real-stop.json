@@ -1,0 +1,16 @@
+{
+  "hook_event_name": "stop",
+  "status": "completed",
+  "loop_count": 0,
+  "conversation_id": "replay-conv",
+  "generation_id": "replay-gen",
+  "model": "auto-smart",
+  "model_id": "auto-smart",
+  "input_tokens": 161786,
+  "output_tokens": 1315,
+  "cache_read_tokens": 0,
+  "cache_write_tokens": 161784,
+  "cursor_version": "3.17.21",
+  "workspace_roots": ["/C:/Users/example/plugin_prompt_cursor"],
+  "transcript_path": "c:\\Users\\example\\transcript.jsonl"
+}

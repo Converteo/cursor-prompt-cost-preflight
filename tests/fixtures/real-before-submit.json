@@ -1,0 +1,15 @@
+{
+  "conversation_id": "conversation-id",
+  "generation_id": "generation-id",
+  "model": "auto-smart",
+  "model_id": "auto-smart",
+  "model_params": [{ "id": "optimize_for", "value": "balanced" }],
+  "composer_mode": "agent",
+  "prompt": "Ok relancons le test avec un nouveau message",
+  "attachments": [],
+  "session_id": "session-id",
+  "hook_event_name": "beforeSubmitPrompt",
+  "cursor_version": "3.17.21",
+  "workspace_roots": ["/C:/Users/example/plugin_prompt_cursor"],
+  "transcript_path": "c:\\Users\\example\\transcript.jsonl"
+}

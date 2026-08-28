@@ -1,0 +1,21 @@
+{
+  "grok-4.6": { "provider": "cursor", "inputPerMillion": 3, "outputPerMillion": 15, "cacheReadPerMillion": 0.75, "cacheWritePerMillion": 3, "cursorTokenRatePerMillion": 0 },
+  "grok-4.6-fast": { "provider": "cursor", "inputPerMillion": 6, "outputPerMillion": 30, "cacheReadPerMillion": 1.5, "cacheWritePerMillion": 6, "cursorTokenRatePerMillion": 0 },
+  "grok-4.5": { "provider": "cursor", "inputPerMillion": 3, "outputPerMillion": 15, "cacheReadPerMillion": 0.75, "cacheWritePerMillion": 3, "cursorTokenRatePerMillion": 0 },
+  "grok-4.5-fast": { "provider": "cursor", "inputPerMillion": 6, "outputPerMillion": 30, "cacheReadPerMillion": 1.5, "cacheWritePerMillion": 6, "cursorTokenRatePerMillion": 0 },
+  "composer-2.5": { "provider": "cursor", "inputPerMillion": 1.25, "outputPerMillion": 10, "cacheReadPerMillion": 0.25, "cacheWritePerMillion": 1.25, "cursorTokenRatePerMillion": 0 },
+  "composer-2.5-fast": { "provider": "cursor", "inputPerMillion": 2.5, "outputPerMillion": 20, "cacheReadPerMillion": 0.5, "cacheWritePerMillion": 2.5, "cursorTokenRatePerMillion": 0 },
+  "claude-4.6-sonnet": { "provider": "anthropic", "inputPerMillion": 3, "outputPerMillion": 15, "cacheReadPerMillion": 0.3, "cacheWritePerMillion": 3.75, "cursorTokenRatePerMillion": 0.25 },
+  "claude-4.6-opus": { "provider": "anthropic", "inputPerMillion": 5, "outputPerMillion": 25, "cacheReadPerMillion": 0.5, "cacheWritePerMillion": 6.25, "cursorTokenRatePerMillion": 0.25 },
+  "claude-4.5-sonnet": { "provider": "anthropic", "inputPerMillion": 3, "outputPerMillion": 15, "cacheReadPerMillion": 0.3, "cacheWritePerMillion": 3.75, "cursorTokenRatePerMillion": 0.25 },
+  "claude-4.5-haiku": { "provider": "anthropic", "inputPerMillion": 1, "outputPerMillion": 5, "cacheReadPerMillion": 0.1, "cacheWritePerMillion": 1.25, "cursorTokenRatePerMillion": 0.25 },
+  "gemini-3.1-pro": { "provider": "google", "inputPerMillion": 2, "outputPerMillion": 12, "cacheReadPerMillion": 0.2, "cacheWritePerMillion": 2, "cursorTokenRatePerMillion": 0.25 },
+  "gemini-3-pro": { "provider": "google", "inputPerMillion": 2, "outputPerMillion": 12, "cacheReadPerMillion": 0.2, "cacheWritePerMillion": 2, "cursorTokenRatePerMillion": 0.25 },
+  "gemini-3-flash": { "provider": "google", "inputPerMillion": 0.5, "outputPerMillion": 3, "cacheReadPerMillion": 0.05, "cacheWritePerMillion": 0.5, "cursorTokenRatePerMillion": 0.25 },
+  "gpt-5.4": { "provider": "openai", "inputPerMillion": 2.5, "outputPerMillion": 15, "cacheReadPerMillion": 0.25, "cacheWritePerMillion": 2.5, "cursorTokenRatePerMillion": 0.25 },
+  "gpt-5.3-codex": { "provider": "openai", "inputPerMillion": 1.75, "outputPerMillion": 14, "cacheReadPerMillion": 0.175, "cacheWritePerMillion": 1.75, "cursorTokenRatePerMillion": 0.25 },
+  "gpt-5.2": { "provider": "openai", "inputPerMillion": 1.75, "outputPerMillion": 14, "cacheReadPerMillion": 0.175, "cacheWritePerMillion": 1.75, "cursorTokenRatePerMillion": 0.25 },
+  "gpt-5.1-codex-max": { "provider": "openai", "inputPerMillion": 1.25, "outputPerMillion": 10, "cacheReadPerMillion": 0.125, "cacheWritePerMillion": 1.25, "cursorTokenRatePerMillion": 0.25 },
+  "gpt-5-mini": { "provider": "openai", "inputPerMillion": 0.25, "outputPerMillion": 2, "cacheReadPerMillion": 0.025, "cacheWritePerMillion": 0.25, "cursorTokenRatePerMillion": 0.25 },
+  "auto": { "provider": "cursor", "inputPerMillion": 3, "outputPerMillion": 15, "cacheReadPerMillion": 0.3, "cacheWritePerMillion": 3.75, "cursorTokenRatePerMillion": 0.25, "routed": true }
+}
